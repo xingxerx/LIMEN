@@ -5,6 +5,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-08
+
 - Changed: signed certificates and self-signed run receipts are free. The
   `signed_certificates` feature is now in every tier, so license keys issued
   before keep working. Receipts carry `"attestation": "self-signed, not
@@ -18,8 +20,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Docs: signed run receipts are documented. New guide `docs/RECEIPTS.md`
   (install, signing, checking, what a receipt proves and what it does not,
   file format, Python API, current limits), a receipts section in the README,
-  and the tier tables in the README and `docs/LICENSING.md` now list receipts
-  under Pro and receipt checking under Free.
+  and the tier tables in the README and `docs/LICENSING.md` list receipt
+  signing and checking under Free.
 - Added: `run_signed` and `verify_receipt` can be imported from the top-level
   package (`from limen import run_signed`). On 0.9.3 use
   `from limen.receipt import run_signed`.
