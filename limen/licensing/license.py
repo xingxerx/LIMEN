@@ -35,12 +35,13 @@ TEAM = "team"
 
 _PREFIX = "LIMEN1"
 
-# Features unlocked per tier. Gated today: signed_certificates (signed
-# ledger entries, RouterMemory.append_certificate) and peer_mesh (multi-node
+# Features unlocked per tier. Gated today: peer_mesh (multi-node
 # registration, limen.distributed.server.register_with_peers).
-# router_memory stays free; priority_routing is reserved, not gated yet.
+# signed_certificates (signed ledger entries and self-signed run receipts) is
+# free since the LIMEN Witness change and stays listed in every tier so keys
+# issued before it keep reporting it. priority_routing is reserved, not gated.
 TIER_FEATURES: dict[str, frozenset[str]] = {
-    FREE: frozenset(),
+    FREE: frozenset({"signed_certificates"}),
     PRO: frozenset({"signed_certificates", "priority_routing"}),
     TEAM: frozenset({"signed_certificates", "priority_routing", "peer_mesh"}),
 }

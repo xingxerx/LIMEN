@@ -103,15 +103,18 @@ def test_garbage_input_never_raises():
                                "chain_sha256": 1, "signature": 1, "public_key": 1}).ok
 
 
-def test_free_tier_chains_unsigned_and_writes_no_receipt(tmp_path):
+def test_free_tier_signs_and_writes_a_self_signed_receipt(tmp_path):
     key = pqc.generate_signing_key()
     mem = SigningRouterMemory(tmp_path / "m.sqlite3", signing_key=key)
     try:
         with _free():
             entry = mem.append_certificate({"e": 1}, backend="b")
-        assert entry.signature is None
-        assert mem.last_receipt_path is None
-        assert mem.signing_skipped and "signed_certificates" in mem.signing_skipped
+        assert entry.signature is not None
+        assert mem.last_receipt_path is not None and mem.last_receipt_path.is_file()
+        assert mem.signing_skipped is None
+        receipt = json.loads(mem.last_receipt_path.read_text(encoding="utf-8"))
+        assert receipt["attestation"] == "self-signed, not witnessed"
+        assert verify_receipt(receipt).ok
         assert mem.verify_ledger()
     finally:
         mem.close()

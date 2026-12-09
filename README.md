@@ -92,17 +92,11 @@ For IBM, set `IBM_QUANTUM_TOKEN` and `IBM_QUANTUM_CRN` (or pass `qpu_token` and 
 
 ## Signed run receipts (new in 0.9.3)
 
-A receipt is one JSON file that shows a certified run happened and has not been edited since it was signed. You can hand it to a customer or an auditor, and they can check it offline with no LIMEN license. Signing needs a Pro or Team license. Checking is free.
+A receipt is one JSON file that shows a certified run happened and has not been edited since it was signed. You can hand it to a customer or an auditor, and they can check it offline with no LIMEN license. Signing and checking are both free. A receipt you sign is self-signed, not witnessed; LIMEN Notary can countersign it (see [docs/WITNESS.md](docs/WITNESS.md)).
 
 ```bash
 pip install "limen-compiler[pqc]"
 limen keygen results
-```
-
-Set your Pro or Team license key (see [docs/LICENSING.md](docs/LICENSING.md)):
-
-```powershell
-$env:LIMEN_LICENSE = "LIMEN1.your-key-here"
 ```
 
 ```python
@@ -124,9 +118,10 @@ VALID  receipt seq 1 backend statevector
   payload hash : matches
   signature    : ML-DSA-65 verified
   signer key   : 25507c4e3af9b4eb (pinned to your key)
+  witness      : none (self-signed, not witnessed); LIMEN Notary can countersign it, see docs/WITNESS.md
 ```
 
-Pass `--pubkey` whenever it matters who signed. Without it, the check only shows the file is unchanged since someone signed it. Without a license or a signing key the run still completes, and the certificate's notes say why there is no receipt.
+Pass `--pubkey` whenever it matters who signed. Without it, the check only shows the file is unchanged since someone signed it. Without a signing key the run still completes, and the certificate's notes say why there is no receipt.
 
 Full guide, including what a receipt does and does not prove: [docs/RECEIPTS.md](docs/RECEIPTS.md).
 
@@ -278,8 +273,8 @@ The core of this repository is source-available under the Elastic License 2.0 an
 
 | Tier | Adds |
 |---|---|
-| Free | Everything above, plus checking signed receipts (`limen verify`) |
-| Pro | Signed certificates (ML-DSA-65 signed ledger entries) and signed run receipts you can hand to a customer or auditor |
+| Free | Everything above, plus signed certificates and self-signed run receipts, and checking them (`limen verify`) |
+| Pro | LIMEN Witness: Notary countersignatures on your receipts now, IBM run witness of runs on your own IBM account coming ([docs/WITNESS.md](docs/WITNESS.md)) |
 | Team | Pro, plus multi-node peer registration (`peer_mesh`) and written permission to offer LIMEN as a hosted or managed service, which ELv2 otherwise prohibits |
 
 Key install, verification and how to request a license: [docs/LICENSING.md](docs/LICENSING.md). Receipts guide: [docs/RECEIPTS.md](docs/RECEIPTS.md).

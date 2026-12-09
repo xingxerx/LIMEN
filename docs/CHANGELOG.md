@@ -5,6 +5,16 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Changed: signed certificates and self-signed run receipts are free. The
+  `signed_certificates` feature is now in every tier, so license keys issued
+  before keep working. Receipts carry `"attestation": "self-signed, not
+  witnessed"` (a label, not signed) and `limen verify` prints a `witness` line.
+- Added: LIMEN Notary countersignatures (`limen.notary`, format
+  `limen-notary/1`). An ML-DSA-65 signature with the LIMEN Notary key over a
+  receipt's payload hash, chain head, signature, signer key and time;
+  `limen verify` checks it offline against the keys in
+  `limen/_notary_keys.py`, and a bad one makes the result INVALID. Guide:
+  `docs/WITNESS.md`. Receipts from 0.9.3 verify unchanged.
 - Docs: signed run receipts are documented. New guide `docs/RECEIPTS.md`
   (install, signing, checking, what a receipt proves and what it does not,
   file format, Python API, current limits), a receipts section in the README,

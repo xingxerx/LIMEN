@@ -66,7 +66,7 @@ def test_malformed():
 from limen.licensing.license import FREE, LicenseError, License
 
 
-def test_free_tier_blocks_signed_certificates(tmp_path, monkeypatch):
+def test_free_tier_signs_certificates(tmp_path, monkeypatch):
     pytest.importorskip("limen.security.pqc", exc_type=ImportError)
     from unittest import mock
     from limen.router.memory import RouterMemory
@@ -74,9 +74,9 @@ def test_free_tier_blocks_signed_certificates(tmp_path, monkeypatch):
     mem = RouterMemory(tmp_path / "m.sqlite3")
     try:
         with mock.patch("limen.licensing.license.current_license", return_value=License(tier=FREE)):
-            mem.append_certificate({"e": 1})  # unsigned stays free
-            with pytest.raises(LicenseError):
-                mem.append_certificate({"e": 2}, private_key=pqc.generate_signing_key())
+            assert License(tier=FREE).has("signed_certificates")
+            assert mem.append_certificate({"e": 1}).signature is None
+            assert mem.append_certificate({"e": 2}, private_key=pqc.generate_signing_key()).signature
     finally:
         mem.close()
 

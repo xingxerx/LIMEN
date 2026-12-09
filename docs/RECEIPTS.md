@@ -7,7 +7,9 @@ not been edited since it was signed. You can hand it to a customer, an auditor
 or a reviewer, and they can check it offline on their own machine without a
 LIMEN license and without talking to you.
 
-Signing receipts needs a Pro or Team license. Checking them is free.
+Signing and checking receipts are both free. A receipt you sign is
+self-signed, not witnessed; for a countersignature only LIMEN can make, see
+[WITNESS.md](WITNESS.md).
 
 ## Install
 
@@ -21,7 +23,7 @@ pip install "limen-compiler[pqc]"
 Without the extra, `limen keygen` and `limen verify` stop with a message that
 names this install line.
 
-## Sign a run (Pro or Team)
+## Sign a run
 
 ### 1. Create a signing key, once
 
@@ -39,15 +41,7 @@ This writes two files into `results`:
 It also prints a key id (the first 16 hex characters of the SHA-256 of the
 public key). `keygen` refuses to overwrite a key that is already there.
 
-### 2. Set your license
-
-```
-$env:LIMEN_LICENSE = "LIMEN1.your-key-here"
-```
-
-See [LICENSING.md](LICENSING.md) for the other ways to install a key.
-
-### 3. Run with `run_signed`
+### 2. Run with `run_signed`
 
 ```python
 from limen import RouteRequest
@@ -76,13 +70,13 @@ The signing key is looked up in this order:
 2. the `LIMEN_SIGNING_KEY` environment variable (a path)
 3. `<results_dir>/limen_signing.key`
 
-### If there is no key or no license
+### If there is no key
 
 The run still completes and you still get your certificate. No receipt is
 written, and `cert.notes` says why:
 
 - `No receipt: no signing key found. Run limen keygen ...`
-- `No receipt: ...` followed by the license reason
+- `No receipt: receipt file not written: ...` if the receipts folder cannot be written
 
 The run is still recorded in the hash-chained ledger, unsigned, exactly as on
 the free tier.
