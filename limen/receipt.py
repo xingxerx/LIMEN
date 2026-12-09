@@ -11,11 +11,15 @@ not edited afterwards. It carries the certificate payload, its SHA-256, the
 ledger chain head it was witnessed under, an ML-DSA-65 signature over
 ``{payload_sha256, chain_sha256}`` (the same content RouterMemory signs) and
 the signer's public key. Anyone can check it offline with ``limen verify``,
-no LIMEN license needed: signing is the paid part, checking is free.
+no LIMEN license needed. Signing and checking are both free.
 
-This module is additive. It reuses limen.security.pqc for the crypto,
-limen.router.memory for the hash chain and limen.licensing for the
-``signed_certificates`` gate, and it does not touch limen.pipeline:
+A receipt signed with your own key is self-signed, not witnessed: it proves
+the run is unchanged since that key signed it, and nothing about who else saw
+it. LIMEN Notary can add a countersignature (:mod:`limen.notary`), which
+``limen verify`` checks against the notary keys shipped with LIMEN.
+
+This module is additive. It reuses limen.security.pqc for the crypto and
+limen.router.memory for the hash chain, and it does not touch limen.pipeline:
 :class:`SigningRouterMemory` is a RouterMemory that run_route_request already
 accepts through its ``memory=`` argument, and :func:`run_signed` wraps the
 call for the common case.
@@ -50,6 +54,10 @@ ALGORITHM = "ML-DSA-65"
 KEY_FILE = "limen_signing.key"
 PUB_FILE = "limen_signing.pub"
 RECEIPTS_SUBDIR = "receipts"
+# Informational label written into every receipt. Not covered by the
+# signature, so verify never trusts it: the witness line comes from checking
+# the notary countersignature itself.
+ATTESTATION_SELF = "self-signed, not witnessed"
 
 _PQC_HINT = "post-quantum signing needs: pip install limen-compiler[pqc]"
 
@@ -83,6 +91,7 @@ def build_receipt(entry: LedgerEntry, public_key: Any) -> dict[str, Any]:
         "signature": entry.signature,
         "public_key": base64.b64encode(raw).decode("ascii"),
         "key_fingerprint": key_fingerprint(raw),
+        "attestation": ATTESTATION_SELF,
     }
 
 
@@ -204,10 +213,9 @@ class SigningRouterMemory(RouterMemory):
     """A RouterMemory that signs every certificate it appends and writes a
     receipt file for it.
 
-    Pass it to run_route_request as ``memory=``. Signing needs a Pro or Team
-    license (the ``signed_certificates`` feature). Without one, entries are
-    still chained into the ledger unsigned (tamper-evident, same as today),
-    no receipt is written, and ``signing_skipped`` says why.
+    Pass it to run_route_request as ``memory=``. Signing is free and uses
+    your own key. If the receipt file cannot be written, the signed entry is
+    still in the ledger and ``signing_skipped`` says why.
     """
 
     def __init__(
@@ -235,18 +243,9 @@ class SigningRouterMemory(RouterMemory):
         private_key: Any = None,
         recorded_at: float | None = None,
     ) -> LedgerEntry:
-        explicit = private_key is not None
-        key = private_key if explicit else self._signing_key
+        key = private_key if private_key is not None else self._signing_key
         self.last_receipt_path = None
         self.signing_skipped = None
-        if key is not None and not explicit:
-            from limen.licensing.license import LicenseError, check_feature
-
-            try:
-                check_feature("signed_certificates")
-            except LicenseError as exc:
-                self.signing_skipped = str(exc)
-                key = None
         entry = super().append_certificate(
             payload, backend=backend, private_key=key, recorded_at=recorded_at
         )
@@ -301,8 +300,8 @@ def run_signed(
     Everything in *kwargs* goes straight to
     :func:`limen.pipeline.run_route_request`. On success the certificate's
     ``metadata["receipt_path"]`` points at the receipt file. If no key is
-    found, or the license does not cover signing, the run still completes
-    and a note on the certificate says what to do.
+    found, the run still completes and a note on the certificate says what
+    to do.
     """
     from limen.pipeline import run_route_request
 
@@ -357,6 +356,11 @@ def _cmd_verify(args: argparse.Namespace) -> int:
 
     check = verify_receipt(receipt, pinned)
     problems = list(check.reasons)
+    from limen.notary import check_notary
+
+    notary = check_notary(receipt)
+    if notary.present and not notary.ok:
+        problems += [f"notary: {r}" for r in notary.reasons]
     if args.ledger and isinstance(receipt, dict):
         problems += check_against_ledger(receipt, args.ledger)
     ok = check.ok and not problems
@@ -369,6 +373,15 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     if check.key_fingerprint:
         trust = "pinned to your key" if check.key_pinned else "taken from the receipt, pass --pubkey to pin it"
         print(f"  signer key   : {check.key_fingerprint} ({trust})")
+    if notary.present and notary.ok:
+        import datetime
+
+        when = datetime.datetime.fromtimestamp(notary.notarized_at, datetime.timezone.utc)
+        print(f"  witness      : LIMEN Notary key {notary.notary_fingerprint}, countersigned {when:%Y-%m-%d %H:%M:%S} UTC")
+    elif notary.present:
+        print("  witness      : LIMEN Notary countersignature INVALID (see problems)")
+    else:
+        print(f"  witness      : none ({ATTESTATION_SELF}); LIMEN Notary can countersign it, see docs/WITNESS.md")
     if args.ledger:
         print(f"  ledger       : {'agrees' if not problems else 'see problems'}")
     for problem in problems:
@@ -398,7 +411,7 @@ def _cmd_keygen(args: argparse.Namespace) -> int:
     fingerprint = key_fingerprint(pqc.public_key_to_bytes(key.public_key()))
     print(f"wrote {private_path} (keep private) and {public_path} (share this one)")
     print(f"key id {fingerprint}")
-    print("signing receipts needs a Pro or Team license (LIMEN_LICENSE); verifying is free")
+    print("signing and verifying receipts are free; receipts you sign are self-signed, not witnessed")
     return 0
 
 
