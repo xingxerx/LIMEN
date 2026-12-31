@@ -28,7 +28,10 @@ jobs:
           # Gate: lake build must succeed, and no sorry may remain in Oneiro sources.
           # A failed lake build fails this job. Any sorry in *.lean under Oneiro/ fails this job.
           lake build
-          if grep -REn --include='*.lean' '(^|[^A-Za-z_])sorry([^A-Za-z_]|$)' Oneiro Oneiro.lean; then
+          # Ignore Lean line comments so notes like "-- No sorry used" do not trip the gate.
+          sorry_hits="$(grep -REn --include='*.lean' '(^|[^A-Za-z_])sorry([^A-Za-z_]|$)' Oneiro Oneiro.lean | grep -vE ':[0-9]+:[[:space:]]*--' || true)"
+          if [ -n "$sorry_hits" ]; then
+            echo "$sorry_hits"
             echo "Gate failed: found sorry in Oneiro Lean sources (sorry is not allowed)."
             exit 1
           fi
