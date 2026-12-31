@@ -279,6 +279,8 @@ The core of this repository is source-available under the Elastic License 2.0 an
 
 Key install, verification and how to request a license: [docs/LICENSING.md](docs/LICENSING.md). Receipts guide: [docs/RECEIPTS.md](docs/RECEIPTS.md).
 
+**Contact:** questions, Pro or Team licensing: xingxerx@gmail.com
+
 ---
 
 ## Contributing
