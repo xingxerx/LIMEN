@@ -39,11 +39,16 @@ dependencies = []
 [project.optional-dependencies]
 pyqubo = ["pyqubo>=1.4"]
 dwave = ["dwave-ocean-sdk>=6.0"]
-# qiskit<2.5: qiskit 2.5.0 removed/restructured qiskit.transpiler.preset_passmanagers.common,
-# which qiskit-aer 0.17.2's internal transpile path still imports -- breaks AerSimulator.run()
-# with AttributeError until qiskit-aer catches up. Revisit this cap once a qiskit-aer release
-# is confirmed compatible with qiskit>=2.5.
-ibm = ["qiskit>=1.0,<2.5", "qiskit-aer>=0.14"]
+# The full test suite was run on Python 3.13 with qiskit 2.6.3 + qiskit-aer 0.18.4.
+# qiskit<3: limen uses QAOAAnsatz and TwoLocal, whose base class goes away in 3.0.
+# qiskit-aer 0.18.4 needs Python 3.11; on 3.10 the old limits stay (they were set
+# for an AerSimulator.run() error with qiskit 2.5 + aer 0.17.2).
+ibm = [
+  "qiskit>=1.0,<3; python_version >= '3.11'",
+  "qiskit-aer>=0.18.4; python_version >= '3.11'",
+  "qiskit>=1.0,<2.5; python_version < '3.11'",
+  "qiskit-aer>=0.14; python_version < '3.11'",
+]
 braket = ["amazon-braket-sdk>=1.70"]
 openquantum = ["openquantum-sdk"]
 cutting = ["qiskit-addon-cutting>=0.9", "qiskit-ibm-runtime>=0.25"]
@@ -69,8 +74,10 @@ pqc = ["cryptography>=48"]
 all = [
   "pyqubo>=1.4",
   "dwave-ocean-sdk>=6.0",
-  "qiskit>=1.0,<2.5",
-  "qiskit-aer>=0.14",
+  "qiskit>=1.0,<3; python_version >= '3.11'",
+  "qiskit-aer>=0.18.4; python_version >= '3.11'",
+  "qiskit>=1.0,<2.5; python_version < '3.11'",
+  "qiskit-aer>=0.14; python_version < '3.11'",
   "amazon-braket-sdk>=1.70",
   "openquantum-sdk",
   "qiskit-addon-cutting>=0.9",

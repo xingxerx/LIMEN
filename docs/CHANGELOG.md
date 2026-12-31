@@ -5,6 +5,10 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Changed: on Python 3.11 and newer the `ibm` and `all` extras accept
+  qiskit 2.5 and newer (below 3), and need qiskit-aer 0.18.4 or newer. Python 3.10 keeps the
+  old limits, because qiskit-aer 0.18.4 does not support it.
+
 ## [0.10.0] - 2026-12-08
 
 - Changed: signed certificates and self-signed run receipts are free. The
